@@ -16,15 +16,17 @@ export default function Home() {
   const [insight, setInsight] = useState('')
   const [insightLoading, setInsightLoading] = useState(false)
   const [uploadError, setUploadError] = useState('')
+  const [loadedFile, setLoadedFile] = useState('')
 
-  const handleFile = useCallback((buffer: ArrayBuffer) => {
+  const handleFile = useCallback((buffer: ArrayBuffer, fileName: string) => {
     try {
       const parsed = parseExcelBuffer(buffer)
       if (Object.keys(parsed).length === 0) {
-        setUploadError('No data found in file — check that your sheet has rank, min, max columns.')
+        setUploadError('No data found — check that your sheet has rank, min and max columns.')
         return
       }
       setUploadError('')
+      setLoadedFile(fileName)
       setSheetData(parsed)
       setInsight('')
       const first = Object.keys(parsed)[0] ?? ''
@@ -78,7 +80,7 @@ export default function Home() {
   useEffect(() => {
     fetch('/salary-ranges.xlsx')
       .then(r => r.arrayBuffer())
-      .then(handleFile)
+      .then(buf => handleFile(buf, 'salary-ranges.xlsx'))
       .catch(() => {})
   }, [handleFile])
 
@@ -103,7 +105,9 @@ export default function Home() {
           activeSheet={activeSheet}
           onSheetChange={setActiveSheet}
           onFile={handleFile}
+          onFileReject={msg => setUploadError(msg)}
           uploadError={uploadError}
+          loadedFile={loadedFile}
         />
         <main className="flex-1 flex flex-col min-w-0">
           <ChartArea

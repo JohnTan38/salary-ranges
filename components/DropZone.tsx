@@ -1,34 +1,40 @@
 'use client'
 import { useCallback } from 'react'
-import { useDropzone } from 'react-dropzone'
+import { useDropzone, FileRejection } from 'react-dropzone'
 
 interface DropZoneProps {
-  onFile: (buffer: ArrayBuffer) => void
+  onFile: (buffer: ArrayBuffer, fileName: string) => void
+  onReject: (reason: string) => void
 }
 
-export default function DropZone({ onFile }: DropZoneProps) {
-  const onDrop = useCallback((accepted: File[]) => {
+export default function DropZone({ onFile, onReject }: DropZoneProps) {
+  const onDrop = useCallback((accepted: File[], rejected: FileRejection[]) => {
+    if (rejected.length > 0) {
+      const msg = rejected[0].errors[0]?.message ?? 'File rejected'
+      onReject(`File rejected — ${msg}. Please select a .xlsx file.`)
+      return
+    }
     const file = accepted[0]
     if (!file) return
     const reader = new FileReader()
     reader.onload = e => {
-      if (e.target?.result instanceof ArrayBuffer) onFile(e.target.result)
+      const result = e.target?.result
+      if (result instanceof ArrayBuffer) onFile(result, file.name)
     }
+    reader.onerror = () => onReject('Could not read the file. Please try again.')
     reader.readAsArrayBuffer(file)
-  }, [onFile])
+  }, [onFile, onReject])
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    // Accept all MIME types browsers may report for .xlsx files.
-    // On Windows, Excel files are often reported as application/octet-stream or
-    // application/zip rather than the official ooxml MIME type, so we allow all
-    // common variants to avoid silent rejections.
-    accept: {
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
-      'application/vnd.ms-excel': ['.xls', '.xlsx'],
-      'application/octet-stream': ['.xlsx'],
-      'application/zip': ['.xlsx'],
-      'application/x-zip-compressed': ['.xlsx'],
+    // Use extension-only validation via validator — immune to MIME type
+    // misreporting that occurs on Windows/Edge (where .xlsx may be reported
+    // as empty string, application/octet-stream, or application/zip).
+    validator: file => {
+      if (!file.name.toLowerCase().endsWith('.xlsx')) {
+        return { code: 'wrong-ext', message: 'Only .xlsx files are supported' }
+      }
+      return null
     },
     multiple: false,
   })

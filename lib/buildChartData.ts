@@ -8,13 +8,9 @@ export interface BarSeries {
   label: string
 }
 
-// Blue gradient palette for bars
-const COLORS = [
-  '#BFDBFE', // blue-200 — Grade I Min
-  '#3B82F6', // blue-500 — Grade I Max
-  '#93C5FD', // blue-300 — Grade II Min
-  '#1D4ED8', // blue-700 — Grade II Max
-]
+// Blue gradient palette: index 0 = grade I min, 1 = grade I max, 2 = grade II min, 3 = grade II max
+const MIN_COLORS = ['#BFDBFE', '#93C5FD'] // blue-200, blue-300 — light for min bars
+const MAX_COLORS = ['#3B82F6', '#1D4ED8'] // blue-500, blue-700 — dark for max bars
 
 export function buildChartData(groups: RankGroup[]): ChartEntry[] {
   return groups.map(group => {
@@ -29,14 +25,12 @@ export function buildChartData(groups: RankGroup[]): ChartEntry[] {
 
 export function buildBarSeries(groups: RankGroup[]): BarSeries[] {
   const series: BarSeries[] = []
-  let colorIdx = 0
   for (const group of groups) {
-    for (const member of group.members) {
-      series.push({ dataKey: `${member.rank} Min`, color: COLORS[colorIdx % 4], label: `${member.rank} Min` })
-      colorIdx++
-      series.push({ dataKey: `${member.rank} Max`, color: COLORS[colorIdx % 4], label: `${member.rank} Max` })
-      colorIdx++
-    }
+    group.members.forEach((member, gradeIdx) => {
+      const colorIdx = gradeIdx % 2
+      series.push({ dataKey: `${member.rank} Min`, color: MIN_COLORS[colorIdx], label: `${member.rank} Min` })
+      series.push({ dataKey: `${member.rank} Max`, color: MAX_COLORS[colorIdx], label: `${member.rank} Max` })
+    })
   }
   return series
 }

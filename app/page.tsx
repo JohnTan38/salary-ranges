@@ -17,11 +17,12 @@ export default function Home() {
   const handleFile = useCallback((buffer: ArrayBuffer) => {
     const parsed = parseExcelBuffer(buffer)
     setSheetData(parsed)
+    setInsight('')
     const first = Object.keys(parsed)[0] ?? ''
     setActiveSheet(first)
   }, [])
 
-  const fetchInsight = useCallback(async (sheet: string, data: SheetData) => {
+  const fetchInsight = useCallback(async (sheet: string, data: SheetData, signal: AbortSignal) => {
     if (!sheet || !data[sheet]) return
     setInsight('')
     setInsightLoading(true)
@@ -30,6 +31,7 @@ export default function Home() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sheetName: sheet, data: data[sheet] }),
+        signal,
       })
       if (!res.body) return
       const reader = res.body.getReader()
@@ -41,6 +43,8 @@ export default function Home() {
         text += decoder.decode(value, { stream: true })
         setInsight(text)
       }
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') console.error('Insight fetch error:', err)
     } finally {
       setInsightLoading(false)
     }
@@ -52,7 +56,9 @@ export default function Home() {
     const groups = groupRanks(rows)
     setChartData(buildChartData(groups))
     setBarSeries(buildBarSeries(groups))
-    fetchInsight(activeSheet, sheetData)
+    const controller = new AbortController()
+    fetchInsight(activeSheet, sheetData, controller.signal)
+    return () => controller.abort()
   }, [activeSheet, sheetData, fetchInsight])
 
   // Load default seed file on first render
@@ -88,7 +94,7 @@ export default function Home() {
           onFile={handleFile}
           insight={insight}
           insightLoading={insightLoading}
-          onRegenerateInsight={() => fetchInsight(activeSheet, sheetData)}
+          onRegenerateInsight={() => fetchInsight(activeSheet, sheetData, new AbortController().signal)}
         />
         <ChartArea
           sheetName={activeSheet}

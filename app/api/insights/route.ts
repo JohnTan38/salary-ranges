@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
 
   const encoder = new TextEncoder()
   const tableText = data
-    .map(r => `  ${r.rank}: Min ₱${r.min.toLocaleString()} / Max ₱${r.max.toLocaleString()}`)
+    .map(r => `  ${r.rank}: Min S$${r.min.toLocaleString()} / Max S$${r.max.toLocaleString()}`)
     .join('\n')
 
   try {

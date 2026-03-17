@@ -2,15 +2,17 @@
 import { useState, useCallback, useEffect } from 'react'
 import Sidebar from '@/components/Sidebar'
 import ChartArea from '@/components/ChartArea'
+import InsightPanel from '@/components/InsightPanel'
 import { parseExcelBuffer, SheetData } from '@/lib/parseExcel'
 import { groupRanks } from '@/lib/groupRanks'
-import { buildChartData, buildBarSeries, ChartEntry, BarSeries } from '@/lib/buildChartData'
+import { buildChartData, buildBarSeries, buildGroupLegend, ChartEntry, BarSeries, GroupLegendItem } from '@/lib/buildChartData'
 
 export default function Home() {
   const [sheetData, setSheetData] = useState<SheetData>({})
   const [activeSheet, setActiveSheet] = useState<string>('')
   const [chartData, setChartData] = useState<ChartEntry[]>([])
   const [barSeries, setBarSeries] = useState<BarSeries[]>([])
+  const [groupLegend, setGroupLegend] = useState<GroupLegendItem[]>([])
   const [insight, setInsight] = useState('')
   const [insightLoading, setInsightLoading] = useState(false)
 
@@ -56,22 +58,21 @@ export default function Home() {
     const groups = groupRanks(rows)
     setChartData(buildChartData(groups))
     setBarSeries(buildBarSeries(groups))
+    setGroupLegend(buildGroupLegend(groups))
     const controller = new AbortController()
     fetchInsight(activeSheet, sheetData, controller.signal)
     return () => controller.abort()
   }, [activeSheet, sheetData, fetchInsight])
 
-  // Load default seed file on first render
   useEffect(() => {
     fetch('/salary-ranges.xlsx')
       .then(r => r.arrayBuffer())
       .then(handleFile)
-      .catch(() => {/* no seed file — user uploads manually */})
+      .catch(() => {})
   }, [handleFile])
 
   return (
     <div className="flex flex-col min-h-screen">
-      {/* Header */}
       <header className="flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-blue-700 to-blue-500 shadow-md">
         <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
           <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -85,22 +86,26 @@ export default function Home() {
         <span className="ml-auto text-blue-200 text-xs font-medium">Powered by Claude AI</span>
       </header>
 
-      {/* Body */}
       <div className="flex flex-1">
         <Sidebar
           sheetNames={Object.keys(sheetData)}
           activeSheet={activeSheet}
           onSheetChange={setActiveSheet}
           onFile={handleFile}
-          insight={insight}
-          insightLoading={insightLoading}
-          onRegenerateInsight={() => fetchInsight(activeSheet, sheetData, new AbortController().signal)}
         />
-        <ChartArea
-          sheetName={activeSheet}
-          data={chartData}
-          series={barSeries}
-        />
+        <main className="flex-1 flex flex-col min-w-0">
+          <ChartArea
+            sheetName={activeSheet}
+            data={chartData}
+            series={barSeries}
+            groupLegend={groupLegend}
+          />
+          <InsightPanel
+            insight={insight}
+            insightLoading={insightLoading}
+            onRegenerate={() => fetchInsight(activeSheet, sheetData, new AbortController().signal)}
+          />
+        </main>
       </div>
     </div>
   )

@@ -8,9 +8,22 @@ export interface BarSeries {
   label: string
 }
 
-// Blue gradient palette: index 0 = grade I min, 1 = grade I max, 2 = grade II min, 3 = grade II max
-const MIN_COLORS = ['#BFDBFE', '#93C5FD'] // blue-200, blue-300 — light for min bars
-const MAX_COLORS = ['#3B82F6', '#1D4ED8'] // blue-500, blue-700 — dark for max bars
+export interface GroupLegendItem {
+  label: string
+  colors: [string, string, string, string] // [lightMin, midMin, midMax, darkMax]
+}
+
+// 8 color families — one per group; each has 4 shades (lightest → darkest)
+const FAMILIES: [string, string, string, string][] = [
+  ['#E0F2FE', '#7DD3FC', '#0284C7', '#075985'], // sky    — SNM
+  ['#DBEAFE', '#93C5FD', '#2563EB', '#1E3A8A'], // blue   — NM
+  ['#CFFAFE', '#67E8F9', '#0891B2', '#164E63'], // cyan   — ANC
+  ['#CCFBF1', '#5EEAD4', '#0D9488', '#134E4A'], // teal   — SSN
+  ['#D1FAE5', '#6EE7B7', '#059669', '#064E3B'], // emerald— SN
+  ['#EDE9FE', '#C4B5FD', '#7C3AED', '#3B0764'], // violet — PEN
+  ['#FEF3C7', '#FCD34D', '#D97706', '#92400E'], // amber  — SEN
+  ['#FFE4E6', '#FCA5A5', '#E11D48', '#881337'], // rose   — EN
+]
 
 export function buildChartData(groups: RankGroup[]): ChartEntry[] {
   return groups.map(group => {
@@ -25,12 +38,23 @@ export function buildChartData(groups: RankGroup[]): ChartEntry[] {
 
 export function buildBarSeries(groups: RankGroup[]): BarSeries[] {
   const series: BarSeries[] = []
-  for (const group of groups) {
-    group.members.forEach((member, gradeIdx) => {
-      const colorIdx = gradeIdx % 2
-      series.push({ dataKey: `${member.rank} Min`, color: MIN_COLORS[colorIdx], label: `${member.rank} Min` })
-      series.push({ dataKey: `${member.rank} Max`, color: MAX_COLORS[colorIdx], label: `${member.rank} Max` })
+  groups.forEach((group, groupIdx) => {
+    const family = FAMILIES[groupIdx % FAMILIES.length]
+    group.members.forEach((member, memberIdx) => {
+      // Grade I (index 0): lightest shade for min, 3rd shade for max
+      // Grade II (index 1): 2nd shade for min, 4th (darkest) shade for max
+      const minColor = family[memberIdx === 0 ? 0 : 1]
+      const maxColor = family[memberIdx === 0 ? 2 : 3]
+      series.push({ dataKey: `${member.rank} Min`, color: minColor, label: member.rank })
+      series.push({ dataKey: `${member.rank} Max`, color: maxColor, label: member.rank })
     })
-  }
+  })
   return series
+}
+
+export function buildGroupLegend(groups: RankGroup[]): GroupLegendItem[] {
+  return groups.map((group, idx) => ({
+    label: group.label,
+    colors: FAMILIES[idx % FAMILIES.length],
+  }))
 }

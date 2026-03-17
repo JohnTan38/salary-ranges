@@ -19,7 +19,17 @@ export default function DropZone({ onFile }: DropZoneProps) {
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] },
+    // Accept all MIME types browsers may report for .xlsx files.
+    // On Windows, Excel files are often reported as application/octet-stream or
+    // application/zip rather than the official ooxml MIME type, so we allow all
+    // common variants to avoid silent rejections.
+    accept: {
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+      'application/vnd.ms-excel': ['.xls', '.xlsx'],
+      'application/octet-stream': ['.xlsx'],
+      'application/zip': ['.xlsx'],
+      'application/x-zip-compressed': ['.xlsx'],
+    },
     multiple: false,
   })
 

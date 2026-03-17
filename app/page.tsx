@@ -15,13 +15,24 @@ export default function Home() {
   const [groupLegend, setGroupLegend] = useState<GroupLegendItem[]>([])
   const [insight, setInsight] = useState('')
   const [insightLoading, setInsightLoading] = useState(false)
+  const [uploadError, setUploadError] = useState('')
 
   const handleFile = useCallback((buffer: ArrayBuffer) => {
-    const parsed = parseExcelBuffer(buffer)
-    setSheetData(parsed)
-    setInsight('')
-    const first = Object.keys(parsed)[0] ?? ''
-    setActiveSheet(first)
+    try {
+      const parsed = parseExcelBuffer(buffer)
+      if (Object.keys(parsed).length === 0) {
+        setUploadError('No data found in file — check that your sheet has rank, min, max columns.')
+        return
+      }
+      setUploadError('')
+      setSheetData(parsed)
+      setInsight('')
+      const first = Object.keys(parsed)[0] ?? ''
+      setActiveSheet(first)
+    } catch (err) {
+      console.error('Failed to parse Excel file:', err)
+      setUploadError('Could not read the file. Make sure it is a valid .xlsx workbook.')
+    }
   }, [])
 
   const fetchInsight = useCallback(async (sheet: string, data: SheetData, signal: AbortSignal) => {
@@ -92,6 +103,7 @@ export default function Home() {
           activeSheet={activeSheet}
           onSheetChange={setActiveSheet}
           onFile={handleFile}
+          uploadError={uploadError}
         />
         <main className="flex-1 flex flex-col min-w-0">
           <ChartArea

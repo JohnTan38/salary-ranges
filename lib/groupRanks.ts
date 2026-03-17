@@ -18,6 +18,7 @@ export function groupRanks(rows: RankRow[]): RankGroup[] {
 
     const gradeIMatch = row.rank.match(/^(.+)\s+I$/)
     if (gradeIMatch) {
+      // Grade I row — look for a matching Grade II anywhere in the sheet
       const base = gradeIMatch[1]
       const gradeII = rows.find(r => r.rank === `${base} II`)
       seen.add(row.rank)
@@ -27,7 +28,18 @@ export function groupRanks(rows: RankRow[]): RankGroup[] {
       } else {
         groups.push({ label: row.rank, members: [row] })
       }
-    } else if (!row.rank.match(/^(.+)\s+II$/)) {
+    } else if (row.rank.match(/^(.+)\s+II$/)) {
+      // Grade II row — only add as standalone if there is NO matching Grade I in the sheet
+      // (if Grade I exists, it will pair them when it is processed)
+      const base = row.rank.replace(/\s+II$/, '')
+      const gradeI = rows.find(r => r.rank === `${base} I`)
+      if (!gradeI) {
+        seen.add(row.rank)
+        groups.push({ label: row.rank, members: [row] })
+      }
+      // else: Grade I exists and will handle the pairing — skip for now
+    } else {
+      // Standalone rank (no I/II suffix)
       seen.add(row.rank)
       groups.push({ label: row.rank, members: [row] })
     }

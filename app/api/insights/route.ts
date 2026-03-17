@@ -28,14 +28,14 @@ export async function POST(req: NextRequest) {
   try {
     const stream = await client.messages.stream({
       model: 'claude-sonnet-4-6',
-      max_tokens: 300,
+      max_tokens: 140,
       messages: [
         {
           role: 'user',
           content: `You are an HR compensation analyst at National University Health System (NUHS).
-Analyze the following ${sheetName} department salary ranges and provide 3–5 sentences of professional business insight.
-Cover: overall salary spread, notable grade differentials between Grade I and Grade II roles, the highest and lowest paid positions, and one actionable recommendation.
-Be concise, data-driven, and professional. Do not use bullet points — write in paragraph form.
+Analyze the following ${sheetName} department salary ranges in exactly 2–3 sentences (~100 words max).
+Cover: salary spread, top/bottom positions, and one key observation or recommendation.
+Be concise and professional. Paragraph form only. No bullet points. No headers.
 
 Salary data:
 ${tableText}`,

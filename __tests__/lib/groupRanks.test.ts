@@ -36,4 +36,26 @@ describe('groupRanks', () => {
   it('handles empty input', () => {
     expect(groupRanks([])).toEqual([])
   })
+
+  it('shows orphan Grade II as standalone when no matching Grade I exists', () => {
+    // Simulates a dental sheet that has SSN II but not SSN I
+    const dentalRows: RankRow[] = [
+      { rank: 'SN I',   min: 3010, max: 5210 },
+      { rank: 'SN II',  min: 2500, max: 4460 },
+      { rank: 'SSN II', min: 3620, max: 6360 }, // orphan — no SSN I
+      { rank: 'EN I',   min: 2090, max: 3520 },
+      { rank: 'EN II',  min: 1900, max: 3260 },
+    ]
+    const result = groupRanks(dentalRows)
+    const labels = result.map(g => g.label)
+    // SSN II must appear as its own standalone group
+    expect(labels).toContain('SSN II')
+    const ssnII = result.find(g => g.label === 'SSN II')
+    expect(ssnII!.members).toHaveLength(1)
+    expect(ssnII!.members[0].rank).toBe('SSN II')
+    // Paired ranks still work correctly
+    expect(labels).toContain('SN')
+    expect(labels).toContain('EN')
+    expect(result.find(g => g.label === 'SN')!.members).toHaveLength(2)
+  })
 })

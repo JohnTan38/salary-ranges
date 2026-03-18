@@ -85,7 +85,7 @@ describe('parseExcelBuffer', () => {
 
   it('skips sheets with unrecognised column shape', () => {
     const buf = makeBuffer({
-      Weird: [['A', 'B', 'C', 'D'], ['x', 1, 2, 3]],
+      Weird: [['A', 'B'], ['x', 'not-a-number']],  // first[1] is string, not number
     })
     const result = parseExcelBuffer(buf)
     expect(Object.keys(result)).toHaveLength(0)

@@ -30,7 +30,7 @@ export function parseExcelBuffer(buffer: ArrayBuffer): SheetData {
     const first = dataRows[0]
 
     if (
-      first.length === 3 &&
+      first.length >= 3 &&
       typeof first[1] === 'number' &&
       typeof first[2] === 'number'
     ) {
@@ -44,7 +44,7 @@ export function parseExcelBuffer(buffer: ArrayBuffer): SheetData {
         })),
       }
     } else if (
-      first.length === 2 &&
+      first.length >= 2 &&
       typeof first[1] === 'number'
     ) {
       // timeseries mode: [label, value]

@@ -67,8 +67,9 @@ export default function Home() {
 
   useEffect(() => {
     if (!activeSheet || !sheetData[activeSheet]) return
-    const rows = sheetData[activeSheet]
-    const groups = groupRanks(rows)
+    const entry = sheetData[activeSheet]
+    if (entry.mode !== 'range') return
+    const groups = groupRanks(entry.rows)
     setChartData(buildChartData(groups))
     setBarSeries(buildBarSeries(groups))
     setGroupLegend(buildGroupLegend(groups))

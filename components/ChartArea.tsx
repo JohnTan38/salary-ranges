@@ -7,6 +7,7 @@ import { ChartEntry, BarSeries, GroupLegendItem } from '@/lib/buildChartData'
 
 interface ChartAreaProps {
   sheetName: string
+  filenameStem: string
   data: ChartEntry[]
   series: BarSeries[]
   groupLegend: GroupLegendItem[]
@@ -44,22 +45,20 @@ function GroupLegend({ groups }: { groups: GroupLegendItem[] }) {
   )
 }
 
-export default function ChartArea({ sheetName, data, series, groupLegend }: ChartAreaProps) {
+export default function ChartArea({ sheetName, filenameStem, data, series, groupLegend }: ChartAreaProps) {
   if (data.length === 0) {
     return (
       <div className="flex-1 flex items-center justify-center text-blue-200 text-lg font-light">
-        Upload an Excel file to visualise salary ranges
+        Upload an Excel file to visualise data
       </div>
     )
   }
 
-  const words = sheetName.split(' ')
-  const title = words.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') + ' Salary Ranges'
+  const title = filenameStem && sheetName ? `${filenameStem} — ${sheetName}` : sheetName
 
   return (
     <div className="flex-1 flex flex-col gap-2 p-8 pb-4">
       <h2 className="text-2xl font-bold text-blue-800 tracking-tight">{title}</h2>
-      <p className="text-sm text-blue-400 -mt-1">Monthly salary in Singapore Dollar (S$)</p>
 
       <ResponsiveContainer width="100%" height={400}>
         <BarChart

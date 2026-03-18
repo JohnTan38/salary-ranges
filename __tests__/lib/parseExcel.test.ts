@@ -1,4 +1,4 @@
-import { parseExcelBuffer, SheetData } from '@/lib/parseExcel'
+import { parseExcelBuffer } from '@/lib/parseExcel'
 import * as XLSX from 'xlsx'
 
 function makeBuffer(sheets: Record<string, (string | number | null)[][]>): ArrayBuffer {

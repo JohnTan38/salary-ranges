@@ -1,4 +1,4 @@
-import { buildChartData, ChartEntry } from '@/lib/buildChartData'
+import { buildChartData } from '@/lib/buildChartData'
 import { RankGroup } from '@/lib/groupRanks'
 
 const groups: RankGroup[] = [

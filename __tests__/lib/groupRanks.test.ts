@@ -1,4 +1,4 @@
-import { groupRanks, RankRow, RankGroup } from '@/lib/groupRanks'
+import { groupRanks, RankRow } from '@/lib/groupRanks'
 
 const nursingRows: RankRow[] = [
   { rank: 'SNM', min: 6820, max: 11680 },

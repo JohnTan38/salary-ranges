@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     data = body.data
     if (
       typeof sheetName !== 'string' || !sheetName ||
-      !Array.isArray(data) ||
+      !Array.isArray(data) || data.length === 0 ||
       (mode !== 'range' && mode !== 'timeseries')
     ) {
       return new Response('Invalid request body', { status: 400 })

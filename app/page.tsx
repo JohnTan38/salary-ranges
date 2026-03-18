@@ -26,7 +26,7 @@ export default function Home() {
     try {
       const parsed = parseExcelBuffer(buffer)
       if (Object.keys(parsed).length === 0) {
-        setUploadError('No data found — check that your sheet has rank, min and max columns.')
+        setUploadError('No data found — check that your sheet has 2 or 3 numeric columns.')
         return
       }
       setUploadError('')

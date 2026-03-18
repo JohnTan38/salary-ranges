@@ -63,7 +63,7 @@ export default function TimeSeriesChart({
         <h2 className="text-2xl font-bold text-blue-800 tracking-tight">{title}</h2>
         <div className="flex rounded-lg border border-blue-200 overflow-hidden text-xs font-semibold">
           <button
-            onClick={() => chartType === 'line' && onToggle()}
+            onClick={onToggle}
             className={`px-3 py-1.5 transition-colors ${
               chartType === 'bar'
                 ? 'bg-blue-600 text-white'
@@ -73,7 +73,7 @@ export default function TimeSeriesChart({
             Bar
           </button>
           <button
-            onClick={() => chartType === 'bar' && onToggle()}
+            onClick={onToggle}
             className={`px-3 py-1.5 transition-colors ${
               chartType === 'line'
                 ? 'bg-blue-600 text-white'

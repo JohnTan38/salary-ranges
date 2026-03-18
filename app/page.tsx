@@ -3,6 +3,7 @@ import { useState, useCallback, useEffect } from 'react'
 import Sidebar from '@/components/Sidebar'
 import ChartArea from '@/components/ChartArea'
 import InsightPanel from '@/components/InsightPanel'
+import TimeSeriesChart from '@/components/TimeSeriesChart'
 import { parseExcelBuffer, SheetData } from '@/lib/parseExcel'
 import { groupRanks } from '@/lib/groupRanks'
 import { buildChartData, buildBarSeries, buildGroupLegend, ChartEntry, BarSeries, GroupLegendItem } from '@/lib/buildChartData'
@@ -17,6 +18,9 @@ export default function Home() {
   const [insightLoading, setInsightLoading] = useState(false)
   const [uploadError, setUploadError] = useState('')
   const [loadedFile, setLoadedFile] = useState('')
+  const [tsChartType, setTsChartType] = useState<'bar' | 'line'>('bar')
+
+  const filenameStem = loadedFile.replace(/\.[^.]+$/, '').toLowerCase()
 
   const handleFile = useCallback((buffer: ArrayBuffer, fileName: string) => {
     try {
@@ -29,6 +33,7 @@ export default function Home() {
       setLoadedFile(fileName)
       setSheetData(parsed)
       setInsight('')
+      setTsChartType('bar')
       const first = Object.keys(parsed)[0] ?? ''
       setActiveSheet(first)
     } catch (err) {
@@ -37,15 +42,26 @@ export default function Home() {
     }
   }, [])
 
-  const fetchInsight = useCallback(async (sheet: string, data: SheetData, signal: AbortSignal) => {
-    if (!sheet || !data[sheet]) return
+  const fetchInsight = useCallback(async (
+    sheet: string,
+    data: SheetData,
+    fileName: string,
+    signal: AbortSignal
+  ) => {
+    const entry = data[sheet]
+    if (!sheet || !entry) return
     setInsight('')
     setInsightLoading(true)
     try {
       const res = await fetch('/api/insights', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sheetName: sheet, data: data[sheet] }),
+        body: JSON.stringify({
+          sheetName: sheet,
+          data: entry.rows,
+          fileName,
+          mode: entry.mode,
+        }),
         signal,
       })
       if (!res.body) return
@@ -66,24 +82,33 @@ export default function Home() {
   }, [])
 
   useEffect(() => {
-    if (!activeSheet || !sheetData[activeSheet]) return
     const entry = sheetData[activeSheet]
-    if (entry.mode !== 'range') return
-    const groups = groupRanks(entry.rows)
-    setChartData(buildChartData(groups))
-    setBarSeries(buildBarSeries(groups))
-    setGroupLegend(buildGroupLegend(groups))
+    if (!activeSheet || !entry) return
+
+    if (entry.mode === 'range') {
+      const groups = groupRanks(entry.rows)
+      setChartData(buildChartData(groups))
+      setBarSeries(buildBarSeries(groups))
+      setGroupLegend(buildGroupLegend(groups))
+    } else {
+      setChartData([])
+      setBarSeries([])
+      setGroupLegend([])
+    }
+
     const controller = new AbortController()
-    fetchInsight(activeSheet, sheetData, controller.signal)
+    fetchInsight(activeSheet, sheetData, loadedFile, controller.signal)
     return () => controller.abort()
-  }, [activeSheet, sheetData, fetchInsight])
+  }, [activeSheet, sheetData, loadedFile, fetchInsight])
 
   useEffect(() => {
-    fetch('/salary-ranges.xlsx')
+    fetch('/salary_ranges.xlsx')
       .then(r => r.arrayBuffer())
-      .then(buf => handleFile(buf, 'salary-ranges.xlsx'))
+      .then(buf => handleFile(buf, 'salary_ranges.xlsx'))
       .catch(() => {})
   }, [handleFile])
+
+  const activeEntry = sheetData[activeSheet]
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -111,16 +136,30 @@ export default function Home() {
           loadedFile={loadedFile}
         />
         <main className="flex-1 flex flex-col min-w-0">
-          <ChartArea
-            sheetName={activeSheet}
-            data={chartData}
-            series={barSeries}
-            groupLegend={groupLegend}
-          />
+          {activeEntry?.mode === 'timeseries' ? (
+            <TimeSeriesChart
+              data={activeEntry.rows}
+              sheetName={activeSheet}
+              filenameStem={filenameStem}
+              chartType={tsChartType}
+              onToggle={() => setTsChartType(t => t === 'bar' ? 'line' : 'bar')}
+            />
+          ) : (
+            <ChartArea
+              sheetName={activeSheet}
+              filenameStem={filenameStem}
+              data={chartData}
+              series={barSeries}
+              groupLegend={groupLegend}
+            />
+          )}
           <InsightPanel
             insight={insight}
             insightLoading={insightLoading}
-            onRegenerate={() => fetchInsight(activeSheet, sheetData, new AbortController().signal)}
+            onRegenerate={() => {
+              const controller = new AbortController()
+              fetchInsight(activeSheet, sheetData, loadedFile, controller.signal)
+            }}
           />
         </main>
       </div>

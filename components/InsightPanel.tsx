@@ -37,7 +37,7 @@ export default function InsightPanel({ insight, insightLoading, onRegenerate }: 
         ) : insight ? (
           <p>{insight}</p>
         ) : (
-          <p className="text-blue-300 italic">Upload an Excel file to generate AI-powered salary insights.</p>
+          <p className="text-blue-300 italic">Upload an Excel file to generate AI-powered insights.</p>
         )}
       </div>
     </div>

@@ -46,7 +46,7 @@ export default function Sidebar({
       {/* Tab selector */}
       {sheetNames.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-2">Department Tab</p>
+          <p className="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-2">Worksheet</p>
           <select
             value={activeSheet}
             onChange={e => onSheetChange(e.target.value)}

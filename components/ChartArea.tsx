@@ -34,11 +34,11 @@ function GroupLegend({ groups }: { groups: GroupLegendItem[] }) {
       <div className="w-full flex items-center gap-4 mt-1 text-xs text-blue-400">
         <span className="flex items-center gap-1">
           <span className="inline-block w-3 h-3 rounded bg-blue-100 border border-blue-200" />
-          Light shades = Min salary
+          Light shades = Min value
         </span>
         <span className="flex items-center gap-1">
           <span className="inline-block w-3 h-3 rounded bg-blue-600" />
-          Dark shades = Max salary
+          Dark shades = Max value
         </span>
       </div>
     </div>

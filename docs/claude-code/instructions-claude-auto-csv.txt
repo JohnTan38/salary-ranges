@@ -1,0 +1,446 @@
+<instruction-1>csv file has 1 or more tabs; implement dropdown for user select which tab to plot, left sidebar</instruction-1><instruction-2>group same staff rank (example tab "nursing" group "NM i" and "NM II"; group "SSN I" and "SSN II"; group "SN I" and "SN II"; group "SEN I" and "SEN II"; group "EN I" and "EN II")</instruction-2><instruction-3>plot clustered bar chart</instruction-3><page-design>light or white background color, light blue-medium blue color gradients, drag-drop or browse for csv file upload, seamless navigation, title of chart is tab name concatenate to "Salary Ranges" (example tab "nursing" title is "Nursing Salary Ranges"); main title "National University Health System"</page-design><backend>API calls to Anthropic API Key; excel SKILLS; chart plot SKILLS; create  relevant CLAUDE.md (if necessary); design and implement relevant backend architecture</backend><anthropic-api-key=sk-ant-><anthropic-api-key><file-input>salary-ranges.csv</file-input><to-do>plan, design, implement modern, sleek interactive web app to showcase CLAUDE AI (using CLAUDE API) plot interactive charts</to-do>
+
+ANTHROPIC_API_KEY=
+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
+
+CLAUDE Code 17/03/2026
+Here are 3 approaches, with my recommendation:
+
+---
+
+## Approach A — Next.js 14 Full-Stack (Recommended)
+Single codebase: React frontend + built-in API routes for the Anthropic backend. `xlsx` library parses sheets client-side; AI calls go through server-side API routes (key never exposed to browser). Tailwind + Recharts/Plotly. Deployable to Vercel in one command.
+
+**Trade-offs:** Slightly more opinionated structure, but gives you SSR, a clean `/api` layer, and zero CORS issues.
+
+---
+
+## Approach B — React (Vite) + Express.js Backend
+Two separate services: a Vite SPA and an Express server. Client handles Excel parsing; Express handles Anthropic calls.
+
+**Trade-offs:** Clear separation of concerns, but you manage two dev servers, two `package.json` files, and proxying. More overhead for what is essentially one app.
+
+---
+
+## Approach C — React SPA + Vercel Edge Functions
+Static React app with serverless functions for the Anthropic API. Requires a Vercel project to run locally with `vercel dev`.
+
+**Trade-offs:** Excellent scalability, but local dev is less ergonomic and ties you to Vercel tooling from day one.
+
+---
+
+**My recommendation: Approach A (Next.js).** One repo, one dev server, clean API routes, natural Vercel deployment — the best fit for a showcase app with both chart interactivity and live Claude AI insights.
+
+Does Approach A work for you, or do you prefer a different one? A
+
+**Design — Section 1: Architecture & Tech Stack**
+
+```
+Next.js 14 (App Router) — TypeScript — Tailwind CSS
+├── /app
+│   ├── page.tsx                  ← main dashboard
+│   ├── api/
+│   │   └── insights/route.ts     ← Anthropic API route (key stays server-side)
+│   └── layout.tsx
+├── /components
+│   ├── Sidebar.tsx               ← upload + tab dropdown + AI panel
+│   ├── ChartArea.tsx             ← clustered bar chart + title
+│   └── DropZone.tsx              ← drag-drop / browse upload
+├── /lib
+│   ├── parseExcel.ts             ← xlsx sheet → grouped data
+│   └── groupRanks.ts             ← auto-group I/II pairs
+└── /public
+    └── salary-ranges.xlsx        ← converted test file (seeded)
+```
+
+**Key libraries:**
+- `xlsx` — Excel parsing (client-side, no server round-trip)
+- `recharts` — clustered bar chart (React-native, responsive)
+- `@anthropic-ai/sdk` — server-side only, in the API route
+- `react-dropzone` — drag-drop upload
+
+Does this structure look right so far? Y
+
+**Design — Section 2: UI Layout & Data Flow**
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  National University Health System                    [logo/icon]│
+├────────────────┬────────────────────────────────────────────────┤
+│  SIDEBAR       │  MAIN AREA                                     │
+│  (280px)       │                                                 │
+│                │  Nursing Salary Ranges              [subtitle] │
+│  ┌──────────┐  │                                                 │
+│  │ Drop     │  │  ┌─────────────────────────────────────────┐  │
+│  │ Excel    │  │  │                                         │  │
+│  │ here or  │  │  │   Clustered Bar Chart (Recharts)        │  │
+│  │ [Browse] │  │  │   X: grouped rank labels                │  │
+│  └──────────┘  │  │   Y: salary (PHP)                       │  │
+│                │  │   Bars: Min / Max per grade level        │  │
+│  Tab / Sheet   │  │                                         │  │
+│  ┌──────────┐  │  └─────────────────────────────────────────┘  │
+│  │Nursing ▼ │  │                                                 │
+│  └──────────┘  │  ┌─────────────────────────────────────────┐  │
+│                │  │  ✦ Claude AI Insights                   │  │
+│  ─────────     │  │  "NM I commands a 16% premium over      │  │
+│  AI Insights   │  │   NM II. The EN group represents the    │  │
+│  (streaming)   │  │   entry-level salary band…"             │  │
+│                │  └─────────────────────────────────────────┘  │
+└────────────────┴────────────────────────────────────────────────┘
+```
+
+**Data flow:**
+1. User uploads `.xlsx` → `xlsx` parses all sheets client-side → stored in React state
+2. Sidebar dropdown lists sheet names → selecting one triggers grouping logic
+3. `groupRanks.ts` pairs `NM I / NM II`, `SSN I / SSN II`, etc. → feeds Recharts
+4. On tab change → POST to `/api/insights` with sheet data → Claude streams a 3–5 sentence business insight → displayed below chart
+
+**Color palette** (light blue → medium blue gradient):
+- Background: `#F8FAFF` (near-white)
+- Primary accent: `#3B82F6` (blue-500) → `#1D4ED8` (blue-700)
+- Bar colors: Min = `#93C5FD` (light blue), Max = `#1D4ED8` (dark blue) — per grade: lighter shade for Grade II
+
+Does this layout and data flow look right? Y
+
+**Design — Section 3: Grouping Logic & Chart Structure**
+
+**Rank grouping rules** (applied to any sheet, not just Nursing):
+- Any two rows whose names differ only by ` I` / ` II` suffix → merged into one cluster group
+- Standalone ranks (no pair found) → single cluster with one bar set
+- Order preserved from the sheet
+
+**Nursing example result:**
+
+| Cluster Group | Members | Bars rendered |
+|---|---|---|
+| SNM | SNM | Min, Max |
+| NM | NM I, NM II | NM I Min, NM I Max, NM II Min, NM II Max |
+| ANC | ANC | Min, Max |
+| SSN | SSN I, SSN II | SSN I Min, SSN I Max, SSN II Min, SSN II Max |
+| SN | SN I, SN II | SN I Min, SN I Max, SN II Min, SN II Max |
+| PEN | PEN | Min, Max |
+| SEN | SEN I, SEN II | SEN I Min, SEN I Max, SEN II Min, SEN II Max |
+| EN | EN I, EN II | EN I Min, EN I Max, EN II Min, EN II Max |
+
+**Chart specifics:**
+- Recharts `<BarChart>` with `<Bar>` per series, `barCategoryGap="20%"`, `barGap={2}`
+- Legend showing Min/Max color coding
+- Tooltip on hover: rank name + exact salary figure
+- Y-axis formatted as `₱X,XXX` (Philippine Peso)
+- Responsive container — fills available width
+
+Does this grouping and chart structure look right? Y
+
+**Design — Section 4: Claude AI Integration**
+
+**What Claude does:**
+On every tab/sheet selection (and on initial load), the app sends the sheet's salary data to `/api/insights` and streams back a concise business insight paragraph displayed below the chart.
+
+**API Route (`/api/insights/route.ts`):**
+```
+POST /api/insights
+Body: { sheetName: string, data: { rank: string, min: number, max: number }[] }
+
+→ Anthropic streaming response using claude-sonnet-4-6
+→ Prompt instructs Claude to act as an HR analyst for NUHS
+→ Returns 3–5 sentences: key observations, salary spread, grade differentials, notable outliers
+```
+
+**Prompt strategy:**
+```
+You are an HR compensation analyst at National University Health System.
+Analyze the following {sheetName} salary ranges and provide 3–5 sentences 
+of business insight: salary spread, grade differentials, outliers, and 
+any recommendations. Be concise and professional.
+
+Data: [{ rank, min, max }, ...]
+```
+
+**UX behaviour:**
+- Insight panel shows a pulsing skeleton while streaming
+- Text streams in word-by-word (feels live)
+- "Regenerate Insight" button lets user re-prompt Claude
+- API key stored in `.env.local` as `ANTHROPIC_API_KEY` — never sent to browser
+
+**Security:** The Anthropic SDK is imported only inside the `/api/insights` server route. The client never touches the key.
+
+Does this AI integration design look right? Yes AI integration
+
+Plan complete and saved to `docs/plans/2026-03-17-salary-ranges-implementation.md`.
+
+**11 tasks, TDD throughout:**
+
+| Task | What gets built |
+|---|---|
+| 1 | Next.js 14 scaffold + Jest setup |
+| 2 | Convert CSV → `salary-ranges.xlsx` seed file |
+| 3 | `groupRanks.ts` — I/II pairing logic (tested) |
+| 4 | `parseExcel.ts` — multi-sheet xlsx parser (tested) |
+| 5 | `buildChartData.ts` — Recharts data transformer (tested) |
+| 6 | `DropZone.tsx` — drag-drop/browse upload |
+| 7 | `Sidebar.tsx` — tab dropdown + Claude insights panel |
+| 8 | `ChartArea.tsx` — clustered bar chart |
+| 9 | `/api/insights` — Claude streaming API route |
+| 10 | `page.tsx` — wire everything together |
+| 11 | Smoke test + final verification |
+
+---
+
+**Two execution options:**
+
+**1. Subagent-Driven (this session)** — I dispatch a fresh subagent per task, review between tasks, fast iteration. Good for staying in control step-by-step.
+
+**2. Parallel Session (separate)** — Open a new Claude Code session, point it at the plan with `superpowers:executing-plans`, and it batch-executes with checkpoints.
+
+**Which approach?** 1
+All 11 tasks complete. The app is ready.
+
+---
+
+## NUHS Salary Ranges Dashboard — Complete
+
+**To run:**
+```bash
+cd "C:/Users/admin/salary-ranges"
+# Add your real key to .env.local:
+# ANTHROPIC_API_KEY=sk-ant-api03-...
+npm run dev
+# → http://localhost:3000
+```
+
+**What was built:**
+
+| Layer | Detail |
+|---|---|
+| **Upload** | Drag-drop or browse for `.xlsx` files with multiple sheets |
+| **Sidebar** | Sheet dropdown, "✦ Claude Insights" panel with streaming text |
+| **Chart** | Clustered bar chart — NM I/II, SSN I/II, SN I/II, SEN I/II, EN I/II grouped; Min (light blue) / Max (dark blue) bars |
+| **Header** | "National University Health System" · blue gradient · "Powered by Claude AI" |
+| **AI Route** | Streams `claude-sonnet-4-6` insights server-side; key never exposed to browser |
+| **Seed file** | `public/salary-ranges.xlsx` auto-loads on open so the chart renders immediately |
+| **Tests** | 10 unit tests across `groupRanks`, `parseExcel`, `buildChartData` — all green |
+| **Build** | TypeScript clean, production build verified |
+
+**11 commits, zero TypeScript errors, 10 passing tests.**
+All changes committed at `5a7ab53`. Here's what changed:
+
+**Chart redesign:**
+- **8 distinct color families** — each group (SNM, NM, ANC, SSN, SN, PEN, SEN, EN) gets its own color (sky, blue, cyan, teal, emerald, violet, amber, rose)
+- **Light/dark contrast** — within each group, Min bars use the lightest shade, Max bars use the darkest shade; Grade II uses mid-shades
+- **Wider bars** — `barSize={26}` fixed width with tighter `barGap={1}` and `barCategoryGap="18%"`
+- **Group legend** — color swatches per group (SNM, NM, ANC…) with a light=Min / dark=Max key below; no more cluttered per-bar legend
+
+**Layout redesign:**
+- **Claude AI Insights moved below the chart** — full-width panel with streaming text, skeleton loader, and Regenerate button
+- **Sidebar simplified** — just Upload + Department Tab dropdown
+
+**Currency:** `₱` → `S$` (Singapore Dollar) throughout chart axes, tooltips, subtitle, and AI prompt
+Two fixes shipped at `e583347`:
+
+---
+
+**Bug 1 — SSN II missing (root cause)**
+The `groupRanks` function silently dropped any Grade II row that had no matching Grade I in the same sheet. The dental sheet has `SSN II` but no `SSN I`, so it fell through both branches unhandled. Fix: detect orphan Grade II rows → if no Grade I counterpart exists anywhere in the sheet, emit them as a standalone group. A new test (`orphan Grade II as standalone`) covers this case.
+
+**Bug 2 — Insights truncated**
+`max_tokens: 300` allowed ~225+ words and the prompt asked for "3–5 sentences" which streams long. Fix: `max_tokens` reduced to `140` (~100 words ceiling) and prompt tightened to "2–3 sentences, ~100 words max" — insights will now always fit cleanly below the chart.
+
+
+✅ **Deployed** → **https://salary-ranges.vercel.app**
+
+MIME type (.xlsx file upload)
+---
+
+Here's the step-by-step explanation of what was wrong and what was fixed:
+
+**Root Cause — Silent MIME rejection**
+
+When you upload a file, it passes through a gate in `react-dropzone` before it ever reaches the parser. The original code only allowed one MIME type:
+```
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+```
+On many Windows systems and browsers, `.xlsx` files are actually reported by the OS as `application/octet-stream`, `application/zip`, or `application/x-zip-compressed` (because `.xlsx` is technically a zip archive). When the MIME type didn't match, react-dropzone silently discarded the file — `accepted[0]` was `undefined`, the early return fired, and nothing happened. **The seed file (Nursing) bypassed this gate entirely** because it's loaded via `fetch()`, which explains why that always worked.
+
+**What was fixed:**
+
+1. **`DropZone.tsx`** — Now accepts all 5 common MIME types that browsers report for `.xlsx` files, so no valid Excel file gets silently rejected regardless of OS/browser combination.
+
+2. **`page.tsx` `handleFile`** — Wrapped in `try/catch` with two error cases: empty workbook (no data rows found) and parse failure. Previously any error here was completely invisible.
+
+3. **`Sidebar.tsx`** — Surfaces the `uploadError` as a visible red banner directly below the drop zone, so users get immediate feedback if something goes wrong.
+**Evidence from reading:** Three gaps identified:
+
+1. **`onDrop(accepted)` only** — if react-dropzone *rejects* the file the second argument `rejectedFiles` is never read and the user sees absolutely nothing
+2. **No filename surfaced** — impossible to confirm if the right file was picked up
+3. **No success state** — after parsing, the only UI change is the dropdown (which may already say "Nursing" from the seed file, making it indistinguishable)
+
+**Root cause confirmed:** Even with the broader MIME list, some browsers (especially Edge on Windows) can report `.xlsx` as `''` (empty string) which no MIME key matches → silent rejection. **Fix: replace MIME-based `accept` with an extension-only custom `validator` that is immune to MIME misreporting, surface rejected files, and add a loaded-file banner.**
+
+Implementing all three layers:
+✅ **Live at https://salary-ranges.vercel.app**
+
+---
+
+**What was changed and why — step by step:**
+
+**Step 1 — Root cause of silent failure: MIME-based `accept` dropped the file**
+react-dropzone was checking the MIME type reported by the browser. On Windows/Edge, `.xlsx` files can be reported as an empty string `""` — none of our allowed MIME keys matched, so the file was silently discarded. The fix was to **replace MIME-type validation with a custom `validator`** that only checks the file extension (`.xlsx`), which is 100% reliable regardless of browser or OS.
+
+**Step 2 — Surfaced rejected files**
+Previously `onDrop` ignored the second argument `rejectedFiles`. Now it reads it and calls `onReject(reason)` which bubbles up as a red error banner in the sidebar — so you can see exactly *why* a file was turned away.
+
+**Step 3 — Success banner with proof of what was loaded**
+After a successful upload the sidebar now shows a **green banner** containing:
+- ✓ The exact filename (`my-salary-data.xlsx`)
+- Number of sheets found + their names (`3 sheets loaded: Nursing, Dental, Allied`)
+
+This makes it immediately clear whether the upload succeeded and what was parsed. If only "Nursing" still shows after this banner appears, it means your file genuinely has one sheet — not a read failure.
+
+Good. Here are three approaches:
+
+---
+
+**Approach A — Dual-mode: detect data shape, branch rendering** *(recommended)*
+
+Auto-detect xlsx shape on parse: if row has 3 columns (string + 2 numbers) → `range` mode (existing bar chart); if 2 columns (string + 1 number) → `timeseries` mode (line + bar toggle). Insights prompt is dynamically built from filename + sheet name + detected mode. Title shows `{filename} — {sheetName}`. Each mode gets its own typed data structure and chart component.
+
+*Trade-off: slightly more code (two chart paths), but the UX is correct and future xlsx types are easy to add.*
+
+---
+
+**Approach B — Generic table renderer, single chart type**
+
+Loosen the parser to accept any tabular data as raw `string | number` cells. One chart component handles all shapes by mapping first column to X axis and remaining columns to bars. Insights get raw cell data with no structural assumptions.
+
+*Trade-off: simpler parser, but chart quality suffers — time-series and range data look wrong displayed the same way. Toggle (line vs bar) is awkward to implement generically.*
+
+---
+
+**Approach C — Separate parsers + shared chassis, user picks chart type manually**
+
+Two explicit parsers (`parseSalarySheet`, `parseTimeSeriesSheet`), auto-selected based on column count. Title + insights same as A. User can always manually override chart type via a dropdown.
+
+*Trade-off: gives max user control, but adds UI complexity for a feature most users won't need. Approach A already auto-detects correctly.*
+
+---
+
+**Recommendation: Approach A.** Clean detection logic, purpose-fit charts, minimal surface area added. The toggle (line ↔ bar) lives only in the timeseries chart component — self-contained.
+
+Does this direction work for you? A
+
+Here's the design — presented in sections.
+
+---
+
+## Section 1 — Data layer
+
+**Shape detection** happens inside `parseExcelBuffer`. Column count of the first data row determines mode:
+- 3 cols (`string, number, number`) → `"range"` (existing salary path)
+- 2 cols (`string, number`) → `"timeseries"`
+- Anything else → sheet is skipped (same behaviour as today for invalid sheets)
+
+**New types in `parseExcel.ts`:**
+```ts
+export type SheetMode = 'range' | 'timeseries'
+export interface TimeSeriesRow  { label: string; value: number }
+export interface SheetMeta { mode: SheetMode }
+export type SheetData = Record<string, { mode: 'range'; rows: RankRow[] }
+                             | { mode: 'timeseries'; rows: TimeSeriesRow[] }>
+```
+
+`groupRanks` / `buildChartData` are unchanged — only called when `mode === 'range'`.
+
+Does this look right so far?
+
+---
+
+## Section 2 — Title & header
+
+**Page title** (`<h2>` inside ChartArea): `{filename stem} — {sheetName}` e.g. **"sora — 3m"**. Filename stem = filename without extension, lowercased.
+
+**Page `<title>` / `<header>`**: the top blue banner stays as-is (NUHS branding). The chart-level title is what changes.
+
+**`loadedFile`** state already exists in `page.tsx`; the stem is derived on render, no new state needed.
+
+Does this section look right?
+
+---
+
+## Section 3 — Timeseries chart component
+
+New `TimeSeriesChart.tsx` component. Props: `{ data: TimeSeriesRow[], chartType: 'line' | 'bar', onToggle: () => void }`.
+
+- **Bar mode**: single `<Bar>` per period, sky-blue fill, same Recharts `<BarChart>` shell as today
+- **Line mode**: `<LineChart>` with a single `<Line>` (smooth curve, dot on each point)
+- **Toggle**: a small pill button `Bar | Line` in the top-right corner of the chart area
+- Y-axis: raw number (no S$ prefix) — unit label derived from sheet header cell (e.g. "3 month")
+- Tooltip: shows period + value
+
+Toggle state lives in `page.tsx` (reset to `'bar'` on new file upload).
+
+Does this section look right?
+
+---
+
+## Section 4 — Insights API adaptation
+
+The `/api/insights` route receives two additional fields: `fileName: string` and `mode: SheetMode`.
+
+**Range mode prompt** (existing NUHS framing): unchanged.
+
+**Timeseries mode prompt**: replaces the NUHS HR persona with a neutral analyst persona:
+```
+You are a financial data analyst.
+Analyze the following {fileName} — {sheetName} data in exactly 2–3 sentences (~100 words max).
+Cover: overall trend, notable inflections, and one key observation or outlook.
+Be concise and professional. Paragraph form only. No bullet points. No headers.
+```
+
+The raw data rows are serialised as `{label}: {value}` lines (same pattern as today but without S$ / min/max framing).
+
+Does this section look right? y
+
+Plan complete and saved to `docs/plans/2026-03-18-generic-xlsx-viewer.md`.
+
+**7 tasks, ~5 files touched:**
+
+| Task | What |
+|------|------|
+| 1 | `parseExcel.ts` — shape detection + new types |
+| 2 | `page.tsx` — wire `SheetEntry`, `tsChartType`, title stem |
+| 3 | `ChartArea.tsx` — `filenameStem` prop, dynamic title |
+| 4 | `TimeSeriesChart.tsx` — new bar/line toggle component |
+| 5 | `api/insights/route.ts` — branched prompt by mode |
+| 6 | `InsightPanel` + `Sidebar` — generic copy |
+| 7 | E2E verification + final commit |
+
+---
+
+**Two execution options:**
+
+**1. Subagent-Driven (this session)** — I dispatch a fresh subagent per task, review between tasks, fast iteration.
+
+**2. Parallel Session (separate)** — Open a new session, point it at `docs/plans/2026-03-18-generic-xlsx-viewer.md`, it runs `executing-plans` with checkpoints.
+
+Which approach? 1
+All done. Here's the complete summary:
+
+---
+
+**11 commits, 0 TypeScript errors, 0 lint warnings, 15/15 tests green.**
+
+### What was built
+
+| Area | Change |
+|------|--------|
+| `lib/parseExcel.ts` | Detects `range` (3-col) vs `timeseries` (2-col) from xlsx shape; exports `SheetEntry` discriminated union |
+| `app/page.tsx` | Routes rendering by mode; `tsChartType` bar/line toggle state; `filenameStem` derived inline |
+| `components/ChartArea.tsx` | Dynamic title `{filenameStem} — {sheetName}`; generic copy throughout |
+| `components/TimeSeriesChart.tsx` | New component — bar/line toggle pill, sky-blue bars, smooth monotone line |
+| `app/api/insights/route.ts` | Branches Claude prompt by mode — NUHS HR framing for range, financial analyst for timeseries |
+| `components/InsightPanel.tsx` | Removed "salary" from placeholder |
+| `components/Sidebar.tsx` | "Department Tab" → "Worksheet" |
+
+Upload `sora.xlsx` → title shows **`sora — 3m`**, single-value bar chart with toggle to line, Claude insights cover SORA rate trends. Upload the original salary xlsx → everything behaves exactly as before.
+
+That's the late notification for Task 6 — already committed earlier. No action needed; implementation is complete.

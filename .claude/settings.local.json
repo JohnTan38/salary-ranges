@@ -13,7 +13,19 @@
       "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(''''jest:'''', d[''''version'''']\\)\")",
       "Bash(npx tsx:*)",
       "Bash(npx tsc:*)",
-      "Bash(npm run:*)"
+      "Bash(npm run:*)",
+      "Bash(node -e \":*)",
+      "Bash(vercel --version)",
+      "Bash(vercel whoami:*)",
+      "Bash(vercel env:*)",
+      "Bash(vercel link:*)",
+      "Bash(vercel --prod)",
+      "Bash(python3 -c \"import openpyxl; wb = openpyxl.load_workbook\\(''/c/Users/admin/Downloads/sora.xlsx''\\); print\\(''Sheets:'', wb.sheetnames\\); ws = wb.active; print\\(''Dims:'', ws.dimensions\\); rows = list\\(ws.iter_rows\\(min_row=1, max_row=5, values_only=True\\)\\); [print\\(r\\) for r in rows]\")",
+      "Bash(python -c \"import openpyxl; wb = openpyxl.load_workbook\\(''/c/Users/admin/Downloads/sora.xlsx''\\); print\\(''Sheets:'', wb.sheetnames\\); ws = wb.active; print\\(''Dims:'', ws.dimensions\\); rows = list\\(ws.iter_rows\\(min_row=1, max_row=5, values_only=True\\)\\); [print\\(r\\) for r in rows]\")",
+      "Bash(node -e \"const XLSX = require\\(''''./node_modules/xlsx''''\\); const wb = XLSX.readFile\\(''''/c/Users/admin/Downloads/sora.xlsx''''\\); console.log\\(''''Sheets:'''', wb.SheetNames\\); const ws = wb.Sheets[wb.SheetNames[0]]; const data = XLSX.utils.sheet_to_json\\(ws, {header:1}\\); console.log\\(''''Rows:'''', data.length\\); data.slice\\(0,8\\).forEach\\(\\(r,i\\) => console.log\\(i, JSON.stringify\\(r\\)\\)\\);\")",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git -C /c/Users/admin/salary-ranges log 06eaf45..57df38c --oneline)"
     ]
   }
 }
